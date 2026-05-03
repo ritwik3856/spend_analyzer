@@ -1,0 +1,16 @@
+# Credentials & secrets
+config/gsheet_credentials.json
+
+# Personal financial data
+config/portfolio.yaml
+config/gsheet_credentials.json
+FinancialRecords/
+input/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store

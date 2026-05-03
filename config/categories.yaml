@@ -1,0 +1,77 @@
+budget_ratios:
+  fixed: 60
+  fun: 20
+  future_you: 20
+
+# Optional date filter — uncomment and set dates to restrict which transactions are processed.
+# Transactions outside this range are silently dropped before categorization.
+date_filter:
+  start: "2026-04-01"   # YYYY-MM-DD inclusive
+  end: "2026-05-03"     # YYYY-MM-DD inclusive
+
+codes:
+  # === INCOME ===
+  SAL:  { name: "Day job",           bucket: "income" }
+  BOR:  { name: "Borrowed",          bucket: "income" }
+  FAMI: { name: "Family",            bucket: "income" }
+  FRL:  { name: "Freelancing",       bucket: "income" }
+
+  # === FIXED (60%) ===
+  R:    { name: "Rent",              bucket: "fixed" }
+  G:    { name: "Groceries",         bucket: "fixed" }
+  PHR:  { name: "Phone Recharges",   bucket: "fixed" }
+  L:    { name: "Loan",              bucket: "fixed" }
+  LEDU: { name: "Loan",              bucket: "fixed", loan: "Education" }
+  LCC:  { name: "Loan",              bucket: "fixed", loan: "Credit Cards Bill" }
+  LASH: { name: "Loan",              bucket: "fixed", loan: "Taken From Ashutosh" }
+  PF:   { name: "Protein Food",      bucket: "fixed" }
+  PT:   { name: "Petrol",            bucket: "fixed" }
+  HG:   { name: "Home Given",        bucket: "fixed" }
+  AV:   { name: "Avi",               bucket: "fixed" }
+  BS:   { name: "Bike Servicing",    bucket: "fixed" }
+  CK:   { name: "Cook",              bucket: "fixed" }
+  FR:   { name: "Fridge Repair",     bucket: "fixed" }
+  M:    { name: "Misc",              bucket: "fixed" }
+  SM:   { name: "Sunday Meal",       bucket: "fixed" }
+  GID:  { name: "Government Ids",    bucket: "fixed" }
+  HH:   { name: "Household",         bucket: "fixed" }
+  MED:  { name: "Medicine",          bucket: "fixed" }
+  ACH:  { name: "Account Charges",   bucket: "fixed" }
+  CCF:  { name: "Credit Card Fee",   bucket: "fixed" }
+  TDS:  { name: "TDS",               bucket: "fixed" }
+  PTAX: { name: "Prof Tax",          bucket: "fixed" }
+  MOM:  { name: "Mom",               bucket: "fixed" }
+  GYM:  { name: "Gym",               bucket: "fixed" }
+  GG:   { name: "Gym Groceries",     bucket: "fixed" }
+
+  # === FUN (20%) ===
+  OF:   { name: "Outside Food",      bucket: "fun" }
+  W:    { name: "Wants Buyed",       bucket: "fun" }
+  S:    { name: "Snacks",            bucket: "fun" }
+  PAR:  { name: "Party",             bucket: "fun" }
+  SPO:  { name: "Sports",            bucket: "fun" }
+  ACC:  { name: "Accessories",       bucket: "fun" }
+  CHO:  { name: "Chocolate",         bucket: "fun" }
+  CLO:  { name: "Clothes",           bucket: "fun" }
+  TRP:  { name: "Trip",              bucket: "fun" }
+  MOV:  { name: "Movies",            bucket: "fun" }
+  TRN:  { name: "Transportation",    bucket: "fun" }
+  HD:   { name: "Home Decor",            bucket: "fun" }
+
+  # === FUTURE YOU (20%) ===
+  EF:   { name: "Emergency Fund",    bucket: "future_you" }
+  MF:   { name: "Mutual Fund",       bucket: "future_you" }
+  ST:   { name: "Stocks",            bucket: "future_you" }
+  EPF:  { name: "EPF",               bucket: "future_you" }
+  VF:   { name: "Vacation Fund",     bucket: "future_you" }
+  MC:   { name: "Medical Cover",     bucket: "future_you" }
+  NPS:  { name: "NPS",               bucket: "future_you" }
+  PUJ:  { name: "Puja",              bucket: "future_you" }
+  HI:   { name: "Health Insurance",  bucket: "future_you" }
+
+  # === SPECIAL ===
+  SK:   { name: "Skip",              bucket: "skip" }
+  I:    { name: "Ignore",            bucket: "ignore" }
+  REF:  { name: "Refund",            bucket: "refund" }
+  BIG:  { name: "Big Spend",         bucket: "big_spend" }
+  FAM:  { name: "Family Spend",      bucket: "family_spend" }

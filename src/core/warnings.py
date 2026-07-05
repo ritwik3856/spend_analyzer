@@ -34,6 +34,18 @@ def validate_transactions(transactions: list[Transaction]) -> list[Warning]:
     warnings: list[Warning] = []
 
     for txn in transactions:
+        # User wrote a bracketed code that isn't defined in config/categories.yaml.
+        # Block the run so the amount isn't silently dropped from every bucket.
+        if txn.unknown_code:
+            warnings.append(Warning(
+                level="error",
+                message=(
+                    f"Unrecognized code ({txn.unknown_code}) — not in config/categories.yaml. "
+                    f"₹{txn.amount:,.0f} would be dropped. Add the code under 'codes:' or fix the tag."
+                ),
+                transaction=txn,
+            ))
+            continue
         if txn.code is None:
             continue
         if txn.bucket == "ignore":

@@ -13,8 +13,10 @@ class Transaction(BaseModel):
     code: Optional[str] = None
     category: Optional[str] = None
     bucket: Optional[str] = None
+    unknown_code: Optional[str] = None
     source: str
     loan: Optional[str] = None
     is_big_spend: bool = False
     is_family_spend: bool = False
     is_refund: bool = False
+    loan_replace: bool = False

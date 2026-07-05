@@ -22,7 +22,37 @@ codes:
   FAM:
     name: Family
     bucket: family_spend  # overlay: combined with another code
+  HI:
+    name: Health Insurance
+    bucket: future_you
+    asset: false       # optional — future_you code that must NOT accumulate
+                       # into portfolio.yaml > financial_assets (e.g. a premium/
+                       # expense). Still counts toward the Future You budget %.
 ```
+
+**`asset: false`** — only meaningful on `future_you` codes. By default every
+`future_you` category total is added to `financial_assets` each run. Set
+`asset: false` to keep it out of the assets panel (premiums, recurring
+expenses). `PortfolioManager._non_asset_names()` reads this flag.
+
+**`loan_replace: true`** — only meaningful on codes with a `loan`. Normal loan
+codes (LCC, LASH, LDAD) treat the transaction amount as a payment that reduces
+the balance (and may accrue interest). A `loan_replace` code instead **overwrites**
+the loan balance with the transaction amount — used for revolving statement
+balances like the credit-card bill, where the purchases were already expensed and
+you only want to record the new outstanding. Pair with `bucket: "skip"` so it is
+not counted as spend. Example: `CCB` sets `Credit Cards Bill` balance directly.
+`Categorizer` sets `Transaction.loan_replace`; `PortfolioManager.update_from_transactions()`
+applies replacements before payment reductions.
+
+**`expect_monthly: true`** — only meaningful on `future_you` codes. Marks a
+recurring investment that should receive a contribution every month (e.g. MF,
+Stocks, EPF, NPS). During `generate`, if the month has zero contribution to such
+a category, the CLI asks whether a contribution was actually made; answer `y` and
+enter the amount and it is injected into that month's `future_you` total (flows
+into the report, portfolio and Sheet). Guards against a missed tag silently
+corrupting asset totals for future months. `Categorizer.expected_monthly_categories()`
+reads this flag; `_prompt_expected_contributions()` in `cli.py` drives the prompt.
 
 **All current codes by bucket:**
 

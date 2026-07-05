@@ -1,3 +1,4 @@
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -27,6 +28,94 @@ def _parse_month_override(month_str: str) -> str:
     if len(month_str) >= 4:
         return month_str[0].upper() + month_str[1:3].lower() + month_str[3:]
     return month_str
+
+
+def _prompt_untagged(categorized: list, categorizer: Categorizer) -> None:
+    """Interactively tag untagged transactions during a run. Mutates txns in place.
+    Enter blank to skip (leave untagged), 'codes' to list available codes."""
+    untagged = [t for t in categorized if t.code is None]
+    if not untagged:
+        return
+    if not sys.stdin.isatty():
+        unknown_n = sum(1 for t in untagged if t.unknown_code)
+        console.print(f"[yellow]⚠ {len(untagged)} untagged transaction(s) — non-interactive, leaving untagged.[/yellow]")
+        if unknown_n:
+            console.print(f"[red]⚠ {unknown_n} have an UNRECOGNIZED code not in config — these will error on generate.[/red]")
+        return
+
+    valid = set(categorizer.get_all_codes().keys()) | {"BIG", "FAM", "REF"}
+    console.print(
+        f"\n[bold yellow]{len(untagged)} untagged transaction(s).[/bold yellow] "
+        "[dim]Type code(s) e.g. 'G' or 'M FAM'. Enter to skip, 'codes' to list.[/dim]"
+    )
+    for t in untagged:
+        console.print(f"  [cyan]{t.date}[/cyan] | {t.description} | ₹{t.amount:,.0f} | [dim]{t.source}[/dim]")
+        if t.unknown_code:
+            console.print(f"    [red]↳ unrecognized code ({t.unknown_code}) — not in config. Retag or add it under 'codes:'.[/red]")
+        while True:
+            ans = typer.prompt("    code(s)", default="", show_default=False).strip()
+            if not ans:
+                break
+            if ans.lower() == "codes":
+                print_codes(categorizer.get_all_codes())
+                continue
+            tokens = ans.upper().split()
+            unknown = [c for c in tokens if c not in valid]
+            if unknown:
+                console.print(f"    [red]Unknown code(s): {', '.join(unknown)} — try again or Enter to skip.[/red]")
+                continue
+            for c in tokens:
+                t.description += f" ({c})"
+            categorizer.categorize(t)
+            console.print(f"    [green]✓ {t.category or t.code} → {t.bucket}[/green]")
+            break
+
+
+def _prompt_expected_contributions(aggregated: dict, categorizer: Categorizer) -> None:
+    """For future_you categories flagged expect_monthly, confirm zero-contribution
+    months. If the user says a contribution WAS made, take the amount and inject it
+    into aggregated['future_you'] so report, portfolio and Sheet stay consistent.
+    Prevents a missed tag (e.g. Gold ETF) from silently corrupting asset totals."""
+    expected = categorizer.expected_monthly_categories()
+    if not expected:
+        return
+    fy = aggregated.setdefault("future_you", {})
+    missing = [name for name in expected if fy.get(name, 0) <= 0]
+    if not missing:
+        return
+    if not sys.stdin.isatty():
+        console.print(
+            f"[yellow]⚠ No contribution this month for expected asset(s): "
+            f"{', '.join(missing)} — non-interactive, left as-is. Verify a tag wasn't missed.[/yellow]"
+        )
+        return
+
+    console.print(
+        f"\n[bold yellow]{len(missing)} expected monthly asset(s) have no contribution this month.[/bold yellow] "
+        "[dim]Confirm each so a missed tag doesn't corrupt your totals.[/dim]"
+    )
+    for name in missing:
+        ans = typer.prompt(
+            f"  Did you contribute to {name} this month? (y/N)", default="n", show_default=False
+        ).strip().lower()
+        if ans not in ("y", "yes"):
+            continue
+        while True:
+            raw = typer.prompt(f"    Amount contributed to {name} (₹)", default="", show_default=False).strip()
+            if raw == "":
+                console.print("    [dim]Skipped.[/dim]")
+                break
+            try:
+                val = float(raw.replace(",", ""))
+            except ValueError:
+                console.print("    [red]Enter a number, or Enter to skip.[/red]")
+                continue
+            if val <= 0:
+                console.print("    [red]Amount must be positive, or Enter to skip.[/red]")
+                continue
+            fy[name] = fy.get(name, 0) + val
+            console.print(f"    [green]✓ {name} += ₹{val:,.0f} (add the tag next month to automate)[/green]")
+            break
 
 
 @app.command()
@@ -94,6 +183,8 @@ def generate(
 
     categorized = [categorizer.categorize(txn) for txn in all_transactions]
 
+    _prompt_untagged(categorized, categorizer)
+
     if month:
         month_label = _parse_month_override(month)
     else:
@@ -104,6 +195,8 @@ def generate(
     aggregator = Aggregator()
     aggregated = aggregator.aggregate(categorized)
     aggregated["warnings"] = warnings
+
+    _prompt_expected_contributions(aggregated, categorizer)
 
     print_report(aggregated, categorizer.budget_ratios, month_label)
 

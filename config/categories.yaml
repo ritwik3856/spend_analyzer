@@ -6,8 +6,8 @@ budget_ratios:
 # Optional date filter — uncomment and set dates to restrict which transactions are processed.
 # Transactions outside this range are silently dropped before categorization.
 date_filter:
-  start: "2026-04-01"   # YYYY-MM-DD inclusive
-  end: "2026-05-03"     # YYYY-MM-DD inclusive
+  start: "2026-06-01"   # YYYY-MM-DD inclusive
+  end: "2026-06-30"     # YYYY-MM-DD inclusive
 
 codes:
   # === INCOME ===
@@ -21,9 +21,12 @@ codes:
   G:    { name: "Groceries",         bucket: "fixed" }
   PHR:  { name: "Phone Recharges",   bucket: "fixed" }
   L:    { name: "Loan",              bucket: "fixed" }
-  LEDU: { name: "Loan",              bucket: "fixed", loan: "Education" }
   LCC:  { name: "Loan",              bucket: "fixed", loan: "Credit Cards Bill" }
   LASH: { name: "Loan",              bucket: "fixed", loan: "Taken From Ashutosh" }
+  LDAD: { name: "Loan",              bucket: "fixed", loan: "Taken From Dadi" }
+  CCB:  { name: "CC Bill Balance",   bucket: "skip",  loan: "Credit Cards Bill", loan_replace: true }
+  AG:   { name: "Ashutosh Given",    bucket: "fixed", loan: "Taken From Ashutosh" }
+  DG:   { name: "Dadi Given",        bucket: "fixed", loan: "Taken From Dadi" }
   PF:   { name: "Protein Food",      bucket: "fixed" }
   PT:   { name: "Petrol",            bucket: "fixed" }
   HG:   { name: "Home Given",        bucket: "fixed" }
@@ -60,14 +63,14 @@ codes:
 
   # === FUTURE YOU (20%) ===
   EF:   { name: "Emergency Fund",    bucket: "future_you" }
-  MF:   { name: "Mutual Fund",       bucket: "future_you" }
-  ST:   { name: "Stocks",            bucket: "future_you" }
-  EPF:  { name: "EPF",               bucket: "future_you" }
+  MF:   { name: "Mutual Fund",       bucket: "future_you", expect_monthly: true }
+  ST:   { name: "Stocks",            bucket: "future_you", expect_monthly: true }
+  EPF:  { name: "EPF",               bucket: "future_you", expect_monthly: true }
   VF:   { name: "Vacation Fund",     bucket: "future_you" }
-  MC:   { name: "Medical Cover",     bucket: "future_you" }
-  NPS:  { name: "NPS",               bucket: "future_you" }
+  MC:   { name: "Medical Cover",     bucket: "future_you", asset: false }
+  NPS:  { name: "NPS",               bucket: "future_you", expect_monthly: true }
   PUJ:  { name: "Puja",              bucket: "future_you" }
-  HI:   { name: "Health Insurance",  bucket: "future_you" }
+  HI:   { name: "Health Insurance",  bucket: "future_you", asset: false }
 
   # === SPECIAL ===
   SK:   { name: "Skip",              bucket: "skip" }

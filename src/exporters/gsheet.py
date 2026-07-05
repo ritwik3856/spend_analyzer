@@ -210,6 +210,14 @@ class GSheetExporter:
                 fam_count += 1
             self._layout["family_items_count"] = fam_count
 
+        # Note box: 3 blank rows below the last section, then a red "NOTE :" label
+        # (H) beside an empty 2-row cell (I) for the user to type free-form notes.
+        row += 3
+        self._layout["note_header"] = row
+        self._layout["note_rows"] = 2
+        batch.append({"range": f"H{row}", "values": [["NOTE :"]]})
+        row += self._layout["note_rows"]
+
         self._layout["last_row"] = row
 
         if batch:
@@ -245,9 +253,16 @@ class GSheetExporter:
 
         requests = []
 
-        # Apply Montserrat 11 to all data areas (template default font)
-        font_cell = {"userEnteredFormat": {"textFormat": {"fontFamily": "Montserrat", "fontSize": 11}}}
-        font_fields = "userEnteredFormat.textFormat.fontFamily,userEnteredFormat.textFormat.fontSize"
+        # Apply Montserrat 11 to all data areas (template default font) and reset
+        # stale text color/bold. The tab is duplicated from the previous month, so
+        # leftover font color (e.g. a red refund/negative cell) bleeds onto data
+        # rows. Reset to plain black, non-bold; headers/items re-apply below.
+        BLACK = {"red": 0, "green": 0, "blue": 0}
+        font_cell = {"userEnteredFormat": {"textFormat": {
+            "fontFamily": "Montserrat", "fontSize": 11, "bold": False, "foregroundColor": BLACK,
+        }}}
+        font_fields = ("userEnteredFormat.textFormat.fontFamily,userEnteredFormat.textFormat.fontSize,"
+                       "userEnteredFormat.textFormat.bold,userEnteredFormat.textFormat.foregroundColor")
         for rng in [
             {"startRowIndex": 0, "endRowIndex": 5, "startColumnIndex": 0, "endColumnIndex": 4},   # A1:D5 income
             {"startRowIndex": 7, "endRowIndex": 99, "startColumnIndex": 0, "endColumnIndex": 6},   # A8:F99 buckets
@@ -331,6 +346,23 @@ class GSheetExporter:
         # Clear stale backgrounds in right panel (H through J)
         _bg(12, 99, 7, 10, WHITE)
 
+        # Reset stale text formatting in the right panel. The tab is duplicated
+        # from the previous month, whose section boundaries fall on different
+        # rows — so prior header styling (bold + CENTER) bleeds onto cells that
+        # are data rows this month. Backgrounds are reset above; do the same for
+        # bold/alignment, then headers + items re-apply their own styles below.
+        requests.append({
+            "repeatCell": {
+                "range": {"sheetId": sheet_id, "startRowIndex": 13, "endRowIndex": 99,
+                          "startColumnIndex": 7, "endColumnIndex": 9},
+                "cell": {"userEnteredFormat": {
+                    "textFormat": {"bold": False},
+                    "horizontalAlignment": "LEFT",
+                }},
+                "fields": "userEnteredFormat.textFormat.bold,userEnteredFormat.horizontalAlignment",
+            }
+        })
+
         # Indian number format on column I
         requests.append({
             "repeatCell": {
@@ -360,6 +392,47 @@ class GSheetExporter:
         if "family_header" in lay:
             _single_header_style(lay["family_header"] - 1, LIGHT_BLUE)
             _color_items(lay["family_items_start"], lay["family_items_count"])
+
+        # Note box: red "NOTE :" label (H) + light-red note area (I), 2 rows tall
+        if "note_header" in lay:
+            nr = lay["note_header"] - 1
+            rows = lay.get("note_rows", 2)
+            RED = {"red": 0.92, "green": 0.60, "blue": 0.60}
+            RED_LIGHT = {"red": 0.96, "green": 0.80, "blue": 0.80}
+            for col in (7, 8):
+                requests.append({
+                    "mergeCells": {
+                        "range": {"sheetId": sheet_id, "startRowIndex": nr, "endRowIndex": nr + rows,
+                                  "startColumnIndex": col, "endColumnIndex": col + 1},
+                        "mergeType": "MERGE_ALL",
+                    }
+                })
+            _bg(nr, nr + rows, 7, 8, RED)
+            _bg(nr, nr + rows, 8, 9, RED_LIGHT)
+            requests.append({
+                "repeatCell": {
+                    "range": {"sheetId": sheet_id, "startRowIndex": nr, "endRowIndex": nr + rows,
+                              "startColumnIndex": 7, "endColumnIndex": 8},
+                    "cell": {"userEnteredFormat": {
+                        "textFormat": {"bold": True},
+                        "horizontalAlignment": "CENTER",
+                        "verticalAlignment": "MIDDLE",
+                    }},
+                    "fields": "userEnteredFormat.textFormat.bold,userEnteredFormat.horizontalAlignment,userEnteredFormat.verticalAlignment",
+                }
+            })
+            requests.append({
+                "repeatCell": {
+                    "range": {"sheetId": sheet_id, "startRowIndex": nr, "endRowIndex": nr + rows,
+                              "startColumnIndex": 8, "endColumnIndex": 9},
+                    "cell": {"userEnteredFormat": {
+                        "horizontalAlignment": "LEFT",
+                        "verticalAlignment": "TOP",
+                        "wrapStrategy": "WRAP",
+                    }},
+                    "fields": "userEnteredFormat.horizontalAlignment,userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy",
+                }
+            })
 
         if requests:
             self._sh.batch_update({"requests": requests})

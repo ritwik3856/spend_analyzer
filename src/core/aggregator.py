@@ -49,7 +49,13 @@ class Aggregator:
                 key = _strip_code(txn.description)
                 result["family_spend"][key] = result["family_spend"].get(key, 0.0) + txn.amount
 
-            effective_bucket = bucket if bucket not in ("big_spend", "family_spend") else "fixed"
+            # FAM/BIG with NO primary code (bucket is the overlay itself) are
+            # tracked ONLY in their panel. When a primary code is also present,
+            # the txn keeps its primary bucket AND mirrors into the panel above.
+            if bucket in ("big_spend", "family_spend"):
+                continue
+
+            effective_bucket = bucket
 
             if effective_bucket in result["totals"]:
                 value = abs(txn.amount) if effective_bucket == "income" else txn.amount

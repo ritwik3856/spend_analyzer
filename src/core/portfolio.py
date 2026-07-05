@@ -60,19 +60,51 @@ class PortfolioManager:
     def already_updated_for(self, month_label: str) -> bool:
         return self.last_updated == month_label
 
+    def _non_asset_names(self) -> set[str]:
+        """future_you category names flagged `asset: false` in categories.yaml.
+        These (e.g. insurance premiums) count toward budget % but must NOT
+        accumulate into financial_assets."""
+        cfg_path = self._path.parent / "categories.yaml"
+        if not cfg_path.exists():
+            return set()
+        with open(cfg_path) as f:
+            cfg = yaml.safe_load(f) or {}
+        names = set()
+        for _code, m in (cfg.get("codes") or {}).items():
+            if isinstance(m, dict) and m.get("bucket") == "future_you" and m.get("asset") is False:
+                names.add(m.get("name"))
+        return names
+
     def update_from_transactions(self, aggregated: dict, categorized_transactions: list, month_label: str):
         future_you = aggregated.get("future_you", {})
+        non_asset = self._non_asset_names()
         for category_name, total in future_you.items():
+            if category_name in non_asset:
+                continue
             if total > 0:
                 current = self._data.setdefault("financial_assets", {}).get(category_name, 0)
                 self._data["financial_assets"][category_name] = current + total
 
         loan_payments: dict[str, float] = {}
+        loan_replacements: dict[str, float] = {}
         for txn in categorized_transactions:
-            if txn.loan and txn.amount > 0:
+            if not txn.loan or txn.amount <= 0:
+                continue
+            if txn.loan_replace:
+                # CCB-style: overwrite the balance with the stated amount (last wins).
+                # No payment deduction, no interest — this is a statement balance.
+                loan_replacements[txn.loan] = txn.amount
+            else:
                 loan_payments[txn.loan] = loan_payments.get(txn.loan, 0) + txn.amount
 
         loans = self._data.setdefault("loans", {})
+
+        for loan_name, new_balance in loan_replacements.items():
+            if isinstance(loans.get(loan_name), dict):
+                loans[loan_name]["balance"] = round(float(new_balance), 2)
+            else:
+                loans[loan_name] = {"balance": round(float(new_balance), 2)}
+
         for loan_name, total_paid in loan_payments.items():
             if isinstance(loans.get(loan_name), dict):
                 current = float(loans[loan_name].get("balance", 0))

@@ -36,6 +36,7 @@ class Categorizer:
             return transaction
 
         primary = None
+        unknown: list[str] = []
         for c in codes:
             if c == "BIG":
                 transaction.is_big_spend = True
@@ -43,8 +44,12 @@ class Categorizer:
                 transaction.is_family_spend = True
             elif c == "REF":
                 transaction.is_refund = True
-            elif primary is None:
-                primary = c
+            elif c in self._codes:
+                if primary is None:
+                    primary = c
+            else:
+                # Code-like token in brackets that is not defined in config.
+                unknown.append(c)
 
         if primary is None:
             overlay = None
@@ -58,20 +63,37 @@ class Categorizer:
                 if mapping:
                     transaction.category = mapping.get("name")
                     transaction.bucket = mapping.get("bucket")
+                transaction.unknown_code = None
                 return transaction
 
-        transaction.code = primary
-        mapping = self._codes.get(primary)
-        if mapping is None:
+            # No valid code and no overlay. If the user wrote a bracketed code
+            # that isn't in config, flag it so it isn't silently dropped.
+            transaction.unknown_code = ", ".join(unknown) if unknown else None
             return transaction
 
+        transaction.code = primary
+        mapping = self._codes[primary]
         transaction.category = mapping.get("name")
         transaction.bucket = mapping.get("bucket")
         transaction.loan = mapping.get("loan")
+        transaction.loan_replace = bool(mapping.get("loan_replace", False))
+        transaction.unknown_code = None
         return transaction
 
     def get_all_codes(self) -> dict:
         return dict(self._codes)
+
+    def expected_monthly_categories(self) -> list[str]:
+        """future_you category names flagged `expect_monthly: true` in config.
+        A contribution to each is expected every month; a zero-contribution month
+        should be confirmed so a missed tag doesn't silently corrupt asset totals."""
+        names: list[str] = []
+        for _code, m in self._codes.items():
+            if isinstance(m, dict) and m.get("bucket") == "future_you" and m.get("expect_monthly"):
+                name = m.get("name")
+                if name and name not in names:
+                    names.append(name)
+        return names
 
     @property
     def budget_ratios(self) -> dict:

@@ -6,8 +6,8 @@ budget_ratios:
 # Optional date filter — uncomment and set dates to restrict which transactions are processed.
 # Transactions outside this range are silently dropped before categorization.
 date_filter:
-  start: "2026-06-01"   # YYYY-MM-DD inclusive
-  end: "2026-06-30"     # YYYY-MM-DD inclusive
+  start: "2026-07-01"   # YYYY-MM-DD inclusive
+  end: "2026-07-31"     # YYYY-MM-DD inclusive
 
 codes:
   # === INCOME ===
@@ -46,6 +46,7 @@ codes:
   MOM:  { name: "Mom",               bucket: "fixed" }
   GYM:  { name: "Gym",               bucket: "fixed" }
   GG:   { name: "Gym Groceries",     bucket: "fixed" }
+  ZT:   { name: "Zaggle Conversion", bucket: "fixed" }
 
   # === FUN (20%) ===
   OF:   { name: "Outside Food",      bucket: "fun" }

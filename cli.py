@@ -114,6 +114,10 @@ def _prompt_expected_contributions(aggregated: dict, categorizer: Categorizer) -
                 console.print("    [red]Amount must be positive, or Enter to skip.[/red]")
                 continue
             fy[name] = fy.get(name, 0) + val
+            # Keep the bucket total in sync so the budget breakdown / Total Spend
+            # reflect the injected contribution (report reads totals, not the dict).
+            totals = aggregated.setdefault("totals", {})
+            totals["future_you"] = totals.get("future_you", 0) + val
             console.print(f"    [green]✓ {name} += ₹{val:,.0f} (add the tag next month to automate)[/green]")
             break
 
